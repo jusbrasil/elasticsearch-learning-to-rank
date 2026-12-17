@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import org.apache.lucene.search.IndexSearcher;
 import org.apache.lucene.search.Query;
 import org.elasticsearch.TransportVersion;
 import org.elasticsearch.common.ParsingException;
@@ -128,7 +129,11 @@ public class LtrQueryBuilder extends AbstractQueryBuilder<LtrQueryBuilder> {
       throws IOException {
     List<PrebuiltFeature> features = new ArrayList<>(_features.size());
     for (QueryBuilder builder : _features) {
-      features.add(new PrebuiltFeature(builder.queryName(), builder.toQuery(context)));
+      features.add(
+          new PrebuiltFeature(
+              builder.queryName(),
+              builder.toQuery(
+                  context, new MaxClauseCountQueryVisitor(IndexSearcher.getMaxClauseCount()))));
     }
     features = Collections.unmodifiableList(features);
 

@@ -17,6 +17,7 @@ package com.o19s.es.explore;
 
 import java.io.IOException;
 import java.util.Objects;
+import org.apache.lucene.search.IndexSearcher;
 import org.apache.lucene.search.Query;
 import org.elasticsearch.TransportVersion;
 import org.elasticsearch.common.ParsingException;
@@ -101,7 +102,11 @@ public class ExplorerQueryBuilder extends AbstractQueryBuilder<ExplorerQueryBuil
   @Override
   protected Query doToQuery(SearchExecutionContext context, MaxClauseCountQueryVisitor visitor)
       throws IOException {
-    Query result = new ExplorerQuery(query.toQuery(context), type);
+    Query result =
+        new ExplorerQuery(
+            query.toQuery(
+                context, new MaxClauseCountQueryVisitor(IndexSearcher.getMaxClauseCount())),
+            type);
     if (visitor != null && result != null) {
       result.visit(visitor);
     }

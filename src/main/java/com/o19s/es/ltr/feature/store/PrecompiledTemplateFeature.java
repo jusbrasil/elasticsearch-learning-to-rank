@@ -31,6 +31,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.apache.lucene.search.IndexSearcher;
 import org.apache.lucene.search.Query;
 import org.apache.lucene.util.Accountable;
 import org.apache.lucene.util.RamUsageEstimator;
@@ -38,6 +39,7 @@ import org.elasticsearch.common.ParsingException;
 import org.elasticsearch.index.query.QueryBuilder;
 import org.elasticsearch.index.query.QueryShardException;
 import org.elasticsearch.index.query.Rewriteable;
+import org.elasticsearch.search.internal.MaxClauseCountQueryVisitor;
 import org.elasticsearch.xcontent.XContentFactory;
 import org.elasticsearch.xcontent.XContentParser;
 
@@ -106,7 +108,9 @@ public class PrecompiledTemplateFeature implements Feature, Accountable {
       QueryBuilder queryBuilder = parseTopLevelQuery(parser);
       // XXX: QueryShardContext extends QueryRewriteContext (for now)
       return Rewriteable.rewrite(queryBuilder, context.getSearchExecutionContext())
-          .toQuery(context.getSearchExecutionContext());
+          .toQuery(
+              context.getSearchExecutionContext(),
+              new MaxClauseCountQueryVisitor(IndexSearcher.getMaxClauseCount()));
     } catch (IOException | ParsingException | IllegalArgumentException e) {
       // wrap common exceptions as well so we can attach the feature's name to the stack
       throw new QueryShardException(

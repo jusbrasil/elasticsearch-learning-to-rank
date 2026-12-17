@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
+import org.apache.lucene.search.IndexSearcher;
 import org.apache.lucene.search.Query;
 import org.apache.lucene.util.Accountable;
 import org.apache.lucene.util.BytesRef;
@@ -44,6 +45,7 @@ import org.elasticsearch.index.query.QueryShardException;
 import org.elasticsearch.index.query.ScriptQueryBuilder;
 import org.elasticsearch.script.Script;
 import org.elasticsearch.script.ScriptType;
+import org.elasticsearch.search.internal.MaxClauseCountQueryVisitor;
 import org.elasticsearch.xcontent.ObjectParser;
 import org.elasticsearch.xcontent.ParseField;
 import org.elasticsearch.xcontent.XContentBuilder;
@@ -228,7 +230,9 @@ public class StoredFeature implements Feature, Accountable, StorableElement {
     ScriptQueryBuilder builder =
         new ScriptQueryBuilder(new Script(ScriptType.INLINE, templateLanguage, template, params));
     try {
-      return builder.toQuery(context.getSearchExecutionContext());
+      return builder.toQuery(
+          context.getSearchExecutionContext(),
+          new MaxClauseCountQueryVisitor(IndexSearcher.getMaxClauseCount()));
     } catch (IOException | ParsingException | IllegalArgumentException e) {
       // wrap common exceptions as well so we can attach the feature's name to the stack
       throw new QueryShardException(
